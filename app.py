@@ -162,4 +162,4 @@ def procesar_resultado(res, peso, p_min, ca_min, f_min, e_min, costos):
 if __name__ == '__main__':
     import os
     port = int(os.environ.get("PORT", 5000))
-    app.run(host='0.0.0.0', port=port, debug=True)
+    app.run(host='0.0.0.0', port=port, debug=False)
