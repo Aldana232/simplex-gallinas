@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OptiRación - Investigación Operativa</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body class="bg-light">
+
+    <nav class="navbar navbar-dark bg-success shadow">
+        <div class="container">
+            <span class="navbar-brand mb-0 h1"><i class="fas fa-seedling me-2"></i> Software de Optimización de Raciones</span>
+        </div>
+    </nav>
+
+    <div class="container mt-4 mb-5">
+        <div class="row">
+            <!-- Formulario de Entrada -->
+            <div class="col-lg-5">
+                <div class="card shadow-sm border-0 rounded-3 mb-4">
+                    <div class="card-header bg-white py-3">
+                        <h5 class="card-title mb-0 text-success fw-bold">Parámetros del Modelo</h5>
+                    </div>
+                    <div class="card-body">
+                        <form method="POST">
+                            <h6 class="text-muted border-bottom pb-2 mb-3">Costo por kilogramo del ingrediente (Bs/kg)</h6>
+                            <div class="row g-2 mb-3">
+                                <div class="col-6">
+                                    <label class="form-label small">Maíz Amarillo (min 40%)</label>
+                                    <input type="number" step="0.01" min="0" name="c_maiz" class="form-control" value="{{ inputs.c_maiz or '2.5' }}" required>
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label small">Afrecho Trigo (volumen)</label>
+                                    <input type="number" step="0.01" min="0" name="c_afrecho" class="form-control" value="{{ inputs.c_afrecho or '1.8' }}" required>
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label small">Harina Soja (proteína)</label>
+                                    <input type="number" step="0.01" min="0" name="c_soja" class="form-control" value="{{ inputs.c_soja or '6.5' }}" required>
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label small">Sorgo (min 10%)</label>
+                                    <input type="number" step="0.01" min="0" name="c_sorgo" class="form-control" value="{{ inputs.c_sorgo or '2.2' }}" required>
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label small">Harina Pescado (max 10%)</label>
+                                    <input type="number" step="0.01" min="0" name="c_pescado" class="form-control" value="{{ inputs.c_pescado or '8.0' }}" required>
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label small">Melaza (max 5%)</label>
+                                    <input type="number" step="0.01" min="0" name="c_melaza" class="form-control" value="{{ inputs.c_melaza or '1.5' }}" required>
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label small">Cáscara Huevo (max 2%)</label>
+                                    <input type="number" step="0.01" min="0" name="c_cascara" class="form-control" value="{{ inputs.c_cascara or '0.8' }}" required>
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label small">Harina Hueso (max 3%)</label>
+                                    <input type="number" step="0.01" min="0" name="c_hueso" class="form-control" value="{{ inputs.c_hueso or '3.5' }}" required>
+                                </div>
+                            </div>
+
+                            <h6 class="text-muted border-bottom pb-2 mb-3">Requerimientos y Peso</h6>
+                            <div class="row g-2 mb-4">
+                                <div class="col-6">
+                                    <label class="form-label small">Proteína Mín (%)</label>
+                                    <input type="number" step="0.1" min="0" name="p_min" class="form-control border-primary" value="{{ inputs.p_min or '18' }}" required>
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label small">Peso Total (kg)</label>
+                                    <input type="number" step="1" min="1" name="peso_total" class="form-control border-primary" value="{{ inputs.peso_total or '100' }}" required>
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label small">Calcio Mín (%)</label>
+                                    <input type="number" step="0.1" min="0" name="ca_min" class="form-control border-primary" value="{{ inputs.ca_min or '3' }}" required>
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label small">Fósforo Mín (%)</label>
+                                    <input type="number" step="0.1" min="0" name="f_min" class="form-control border-primary" value="{{ inputs.f_min or '0.5' }}" required>
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label small">Energía Mín (kcal/kg)</label>
+                                    <input type="number" step="1" min="0" name="e_min" class="form-control border-primary" value="{{ inputs.e_min or '2800' }}" required>
+                                </div>
+                            </div>
+
+                            <button type="submit" class="btn btn-success w-100 py-2 shadow-sm fw-bold">
+                                <i class="fas fa-calculator me-2"></i> CALCULAR SOLUCIÓN ÓPTIMA
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Resultados -->
+            <div class="col-lg-7">
+                {% if factibilidad %}
+                <div class="card shadow-sm border-0 rounded-3 mb-4">
+                    <div class="card-header bg-light py-2">
+                        <h6 class="mb-0 small fw-bold text-muted"><i class="fas fa-microscope me-2"></i> ANÁLISIS DE FACTIBILIDAD NUTRICIONAL</h6>
+                    </div>
+                    <div class="card-body py-2">
+                        <div class="row g-2 text-center">
+                            {% for f in factibilidad %}
+                            <div class="col-3">
+                                <div class="p-1 border rounded {% if f.req > f.max %}bg-danger bg-opacity-10 border-danger{% else %}bg-white{% endif %}">
+                                    <div class="x-small text-muted" style="font-size: 0.7rem;">{{ f.nombre }} Max</div>
+                                    <div class="fw-bold small">{{ "%.2f"|format(f.max) }}{{ f.unidad }}</div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+
+                {% if error %}
+                <div class="alert alert-warning shadow-sm border-0 p-4" role="alert">
+                    <h5 class="alert-heading fw-bold"><i class="fas fa-exclamation-triangle me-2"></i> No se puede formular la ración</h5>
+                    <p class="mb-0">{{ error }}</p>
+                    <hr>
+                    <p class="mb-0 small"><i class="fas fa-lightbulb me-1"></i> <strong>Recomendación:</strong> Intente bajar el requerimiento del nutriente en conflicto o verifique si los límites de inclusión son demasiado estrictos.</p>
+                </div>
+                {% endif %}
+
+                {% if resultado %}
+                <div class="card shadow border-0 rounded-3 animate__animated animate__fadeIn">
+                    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                        <h5 class="card-title mb-0 text-success fw-bold">Resultados de la Optimización</h5>
+                        <span class="badge bg-success shadow-sm">Simplex HiGHS</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="row text-center mb-4">
+                            <div class="col-md-4 mb-3 mb-md-0">
+                                <div class="p-3 bg-light rounded-3 border">
+                                    <small class="text-muted d-block mb-1">Inversión Total</small>
+                                    <h3 class="text-success mb-0 fw-bold">{{ "%.2f"|format(resultado.costo_total) }} Bs</h3>
+                                </div>
+                            </div>
+                            <div class="col-md-4 mb-3 mb-md-0">
+                                <div class="p-3 bg-light rounded-3 border">
+                                    <small class="text-muted d-block mb-1">Costo por kg</small>
+                                    <h3 class="text-dark mb-0 fw-bold">{{ "%.2f"|format(resultado.costo_kg) }} Bs</h3>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="p-3 bg-light rounded-3 border">
+                                    <small class="text-muted d-block mb-1">Estado del Sistema</small>
+                                    <h3 class="text-primary mb-0 fw-bold h6 mt-2">{{ resultado.status }}</h3>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Ingrediente</th>
+                                        <th class="text-end">Uso (kg)</th>
+                                        <th class="text-end">Precio (Bs/kg)</th>
+                                        <th class="text-end">Costo Parcial</th>
+                                        <th class="text-end">Part. %</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for d in resultado.detalles %}
+                                    <tr>
+                                        <td><i class="fas fa-check-circle text-success me-2"></i>{{ d.nombre }}</td>
+                                        <td class="text-end fw-bold">{{ "%.3f"|format(d.cantidad) }}</td>
+                                        <td class="text-end small">{{ d.precio }}</td>
+                                        <td class="text-end text-success">{{ "%.2f"|format(d.parcial) }} Bs</td>
+                                        <td class="text-end text-muted small">{{ "%.1f"|format(d.porc) }}%</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <h6 class="mt-4 fw-bold text-muted small border-bottom pb-2"><i class="fas fa-microscope me-1"></i> ANÁLISIS DE LA DIETA LOGRADA</h6>
+                        <div class="row g-2 mb-4 text-center">
+                            <div class="col-3">
+                                <div class="p-2 border rounded bg-light">
+                                    <div class="small text-muted">Proteína</div>
+                                    <div class="fw-bold text-success">{{ "%.2f"|format(resultado.nutricion.p) }}%</div>
+                                </div>
+                            </div>
+                            <div class="col-3">
+                                <div class="p-2 border rounded bg-light">
+                                    <div class="small text-muted">Energía</div>
+                                    <div class="fw-bold text-success">{{ "%.0f"|format(resultado.nutricion.e) }}</div>
+                                </div>
+                            </div>
+                            <div class="col-3">
+                                <div class="p-2 border rounded bg-light">
+                                    <div class="small text-muted">Calcio</div>
+                                    <div class="fw-bold text-success">{{ "%.2f"|format(resultado.nutricion.ca) }}%</div>
+                                </div>
+                            </div>
+                            <div class="col-3">
+                                <div class="p-2 border rounded bg-light">
+                                    <div class="small text-muted">Fósforo</div>
+                                    <div class="fw-bold text-success">{{ "%.2f"|format(resultado.nutricion.f) }}%</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <h6 class="fw-bold text-muted small"><i class="fas fa-link me-1"></i> RESTRICCIONES ACTIVAS (FACTORES LIMITANTES)</h6>
+                        <div class="row mb-3">
+                            {% for nombre, estado in resultado.activas %}
+                            <div class="col-6 mb-2">
+                                <div class="small p-2 border-start border-4 {% if estado == 'Activa' %}border-danger bg-danger bg-opacity-10{% else %}border-success bg-success bg-opacity-10{% endif %} rounded">
+                                    {{ nombre }}: <strong>{{ estado }}</strong>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        
+                        <div class="p-3 bg-primary bg-opacity-10 border border-primary rounded-3 small text-dark">
+                            <strong><i class="fas fa-lightbulb me-1"></i> Coherencia de Dieta:</strong>
+                            {{ resultado.explicacion }} 
+                            Se han respetado los límites de inclusión: Cáscara (max 2%) y Hueso (max 3%) para prevenir urolitiasis o problemas óseos.
+                        </div>
+                    </div>
+                </div>
+                {% else %}
+                <div class="text-center mt-5 opacity-50">
+                    <i class="fas fa-chart-pie fa-5x text-muted mb-3"></i>
+                    <h4>Esperando datos...</h4>
+                    <p>Complete los valores del formulario para calcular la ración.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</body>
+</html>
